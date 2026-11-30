@@ -130,6 +130,9 @@ input[type="date"]::-webkit-date-and-time-value,input[type="month"]::-webkit-dat
 const $=id=>document.getElementById(id),F=n=>(+n||0).toLocaleString('vi-VN');
 const COL={'Gò Vấp':'#bdd7ee','Quận 9':'#ffe699','Quận 7':'#c6e0b4','Quận 8':'#f4b183','Tân Phú':'#b4c7e7'};
 const PAL=['#d9c3e8','#f8cbad','#b7e1cd','#fff2cc','#e2b8c7','#c9c9f0','#a9d8d8','#e6d3b3','#f4cccc','#d0e0b0','#ffd9a8','#bfe3f0'];
+const MH=[210,0,130,35,280,170,55,330,95,245,15,190];
+function mBg(n){const m=+String(n||'').slice(5,7);return m>=1&&m<=12?`hsla(${MH[m-1]},75%,55%,.24)`:''}
+function mTr(n){const b=mBg(n);return b?` style="background:${b}"`:''}
 function colOf(v){if(COL[v])return COL[v];const u=new Set(Object.values(COL)),ex=PAL.filter(c=>!u.has(c)),nc=(S.regions||[]).filter(r=>!COL[r]);let i=nc.indexOf(v);if(i<0){let h=0;for(const ch of String(v))h=(h*31+ch.charCodeAt(0))>>>0;i=nc.length+h}return ex[i%ex.length]}
 let S={rows:[],regions:['Gò Vấp','Quận 9','Quận 7','Quận 8','Tân Phú']},edit=null,K='gara';
 try{const d=localStorage.getItem('tkds');if(d)S=JSON.parse(d)}catch(e){}
@@ -184,7 +187,7 @@ function gnt(g,ap){const G=S.groups[g.gi];if(G&&G.payNote)return G.payNote;if(G&
 function gnote(g){const G=S.groups[g.gi];if(G&&G.note!=null)return G.note;const N=[...new Set(g.map(r=>(r.note||'').trim()).filter(Boolean))];return N.length==1&&g.every(r=>(r.note||'').trim()==N[0])?N[0]:g.filter(r=>r.note).map(r=>r.ma+': '+r.note).join('; ')}
 function gNote(i,v){if(S.groups[i]){S.groups[i].note=v.trim();persist()}}
 function gEditNote(i){const G=S.groups[i];if(!G)return;const L=G.ids.map(id=>S.rows.find(x=>x.id==id)).filter(Boolean);L.gi=i;const cur=gnt(L,1)||'';let v=prompt('Sửa ghi chú',cur);if(v===null)return;v=v.trim();if(G.payNote){if(v)G.payNote=v;else{delete G.payNote;G.note=''}}else G.note=v;persist();sum();if(!$('p3').classList.contains('hide'))cn()}
-function cnRow(r,nt){return `<div class="row"><input type="checkbox" class="cc" value="${r.id}" style="width:20px;flex:none;align-self:center"><div style="flex:1">${D(r.ngay)} · ${r.ma}<br><small>${F(r.gia)} × ${r.sl}${nt&&r.note?' · '+(isDu(r)?r.note:'<span class="no">'+r.note+'</span>'):''}</small></div><div style="text-align:right"><b${isDu(r)?' class="ok"':''}>${F(cnT(r))}</b><br>${isDu(r)?`<button class="ok" style="color:var(--pri);border-color:var(--pri);font-weight:700" onclick="tg(${r.id})">Dư</button>`:`<button class="no" style="color:var(--red);border-color:var(--red);font-weight:700" onclick="tg(${r.id})">Chưa tt</button>`}</div></div>`}
+function cnRow(r,nt){return `<div class="row" style="background:${mBg(r.ngay)};border-left:5px solid ${mBg(r.ngay).replace('.24','.9')};padding-left:6px"><input type="checkbox" class="cc" value="${r.id}" style="width:20px;flex:none;align-self:center"><div style="flex:1">${D(r.ngay)} · ${r.ma}<br><small>${F(r.gia)} × ${r.sl}${nt&&r.note?' · '+(isDu(r)?r.note:'<span class="no">'+r.note+'</span>'):''}</small></div><div style="text-align:right"><b${isDu(r)?' class="ok"':''}>${F(cnT(r))}</b><br>${isDu(r)?`<button class="ok" style="color:var(--pri);border-color:var(--pri);font-weight:700" onclick="tg(${r.id})">Dư</button>`:`<button class="no" style="color:var(--red);border-color:var(--red);font-weight:700" onclick="tg(${r.id})">Chưa tt</button>`}</div></div>`}
 function cnRows(d,A){return grp(d,A).map(g=>{if(!g.m||g.length<2)return g.map(r=>cnRow(r,1)).join('');const nt=gnt(g,0);return `<div class="gb" style="margin:6px 0;border:1.5px solid var(--bd);border-radius:10px;padding:0 8px;background:rgba(0,0,0,.025)">`+g.map(r=>cnRow(r,1)).join('')+`<div style="border-top:1px solid var(--bd);padding:6px 0"><input placeholder="📝 Ghi chú cho nhóm…" value="${eA(nt)}" onchange="gNote(${g.gi},this.value)" style="font-size:14px;padding:8px"></div>`+`<div class="tot" style="border-top:1px solid var(--bd)"><span>Tổng ${g.length} mã</span><span class="${g.reduce((a,r)=>a+cnT(r),0)<0?'ok':'no'}">${F(g.reduce((a,r)=>a+cnT(r),0))}</span></div><div style="text-align:right;padding-bottom:6px"><button onclick="gSelAll(this)" style="border:0;background:none;color:var(--c2);font-size:13px;padding:2px 4px">Chọn cả nhóm</button></div></div>`}).join('')}
 function gSelAll(b){const c=b.closest('.gb').querySelectorAll('.cc'),v=![...c].every(x=>x.checked);c.forEach(x=>x.checked=v)}
 const cnO=new Set();
@@ -388,10 +391,10 @@ function sum(){
    h+=`<div class="dv" data-u="${eA(K+'|'+k+'|'+d)}" style="background:${colOf(k)}">${d}</div><div style="text-align:right"><button onclick="gOpen(${GN.push(d)-1})" style="border:0;background:none;color:var(--c2);font-size:13px;padding:4px 2px">Σ Gộp đơn${S.groups.some(g=>g.dv==d)?' ('+S.groups.filter(g=>g.dv==d).length+')':''}</button></div><div class="tw"><table><tr><th>Ngày giao</th><th>Tên Hàng Hoá</th><th>Giá</th><th>SL</th><th>Thành Tiền</th><th>Ghi chú</th><th>CK</th></tr>`+
    (()=>{const G=grp(d,L);
    return G.map(g=>{const gm=g.m&&g.length>1,ap=gm&&g.every(r=>r.tt),bg=gm?' style="background:rgba(0,0,0,.035)"':'';
-   const rowH=g.map(r=>`<tr${bg}><td>${D(r.ngay)}</td><td>${r.ma}</td><td>${F(r.gia)}</td><td>${r.sl}</td><td${isDu(r)?' class="ok"':''}>${F(cnT(r))}</td><td>${sn(r,ap)}</td><td>${r.ck?r.ck+'%<br>'+F(ckt(r)):''}</td></tr>`).join('');
+   const rowH=g.map(r=>`<tr${mTr(r.ngay)}><td>${D(r.ngay)}</td><td>${r.ma}</td><td>${F(r.gia)}</td><td>${r.sl}</td><td${isDu(r)?' class="ok"':''}>${F(cnT(r))}</td><td>${sn(r,ap)}</td><td>${r.ck?r.ck+'%<br>'+F(ckt(r)):''}</td></tr>`).join('');
    if(!gm)return rowH;
    const nt=gnt(g,ap);
-   return rowH+`<tr class="t"><td colspan="3">Tổng</td><td>${g.reduce((a,r)=>a+(isDu(r)?0:r.sl),0)}</td><td>${F(g.reduce((a,r)=>a+cnT(r),0))}</td><td style="color:var(--tx);cursor:pointer" onclick="gEditNote(${g.gi})">${eA(nt)||'<span style="color:var(--mu);font-size:12px">✎ Ghi chú</span>'}</td><td></td></tr>`}).join('')})()+
+   return rowH+`<tr class="t"${mTr(g[0].ngay)}><td colspan="3">Tổng</td><td>${g.reduce((a,r)=>a+(isDu(r)?0:r.sl),0)}</td><td>${F(g.reduce((a,r)=>a+cnT(r),0))}</td><td style="color:var(--tx);cursor:pointer" onclick="gEditNote(${g.gi})">${eA(nt)||'<span style="color:var(--mu);font-size:12px">✎ Ghi chú</span>'}</td><td></td></tr>`}).join('')})()+
    `</table></div>`});
   h+='</div></div>'});
  $('sumv').innerHTML=(h||'<div class="card"><small>Chưa có dữ liệu cho kênh này</small></div>')+

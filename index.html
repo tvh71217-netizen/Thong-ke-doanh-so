@@ -133,7 +133,7 @@ const PAL=['#d9c3e8','#f8cbad','#b7e1cd','#fff2cc','#e2b8c7','#c9c9f0','#a9d8d8'
 const MH=[210,0,130,35,280,170,55,330,95,245,15,190];
 function mHex(n){const m=+String(n||'').slice(5,7);if(!(m>=1&&m<=12))return '000000';const h=MH[m-1],s=.8,l=.45,a=s*Math.min(l,1-l),f=k=>{const q=(k+h/30)%12,v=l-a*Math.max(-1,Math.min(q-3,9-q,1));return Math.round(255*v).toString(16).padStart(2,'0')};return (f(0)+f(8)+f(4)).toUpperCase()}
 function mCol(n){const m=+String(n||'').slice(5,7);return m>=1&&m<=12?'#'+mHex(n):'inherit'}
-function mD(n){return `<span style="color:${mCol(n)};font-weight:700">${D(n)}</span>`}
+function mD(n){return `<span style="color:${mCol(n)}">${D(n)}</span>`}
 function colOf(v){if(COL[v])return COL[v];const u=new Set(Object.values(COL)),ex=PAL.filter(c=>!u.has(c)),nc=(S.regions||[]).filter(r=>!COL[r]);let i=nc.indexOf(v);if(i<0){let h=0;for(const ch of String(v))h=(h*31+ch.charCodeAt(0))>>>0;i=nc.length+h}return ex[i%ex.length]}
 let S={rows:[],regions:['Gò Vấp','Quận 9','Quận 7','Quận 8','Tân Phú']},edit=null,K='gara';
 try{const d=localStorage.getItem('tkds');if(d)S=JSON.parse(d)}catch(e){}

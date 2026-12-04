@@ -108,11 +108,16 @@ input[type="date"]::-webkit-date-and-time-value,input[type="month"]::-webkit-dat
 
 <div id="p4" class="hide">
 <div class="seg2" id="plseg"></div>
-<div class="card"><label>Bảng giá</label><select id="plc" onchange="plSel()"></select>
-<div class="g2"><button class="btn s" onclick="plNew()">+ Bảng giá mới</button><button class="btn s" onclick="plRen()">Đổi tên</button></div>
-<button class="btn s" style="color:var(--red);border-color:var(--red)" onclick="plDel()">Xoá bảng giá này</button></div>
-<div id="plbody"></div>
-<div class="card"><b>Đơn vị dùng bảng giá</b><div style="color:var(--mu);font-size:13px;margin:2px 0 4px">Bấm để chọn một hoặc nhiều bảng giá cho mỗi đơn vị (bảng nào sáng là đang dùng). Ở tab Thống kê, mã nào có trong bảng giá của đơn vị là giá tự điền.</div><div id="plun"></div></div>
+<div class="card"><div style="display:flex;gap:8px;align-items:center"><select id="plc" onchange="plSel()" style="flex:1;min-width:0"></select><button id="plmore" class="btn s hide" onclick="plTog()" aria-label="Chi tiết bảng giá" aria-expanded="false" style="margin:0;width:48px;flex:none;padding:10px 0;font-size:18px">▾</button></div>
+<div id="pld" class="hide">
+<div class="g2" style="margin-top:8px"><button class="btn s" style="margin-top:0" onclick="plRen()">Đổi tên</button><button class="btn s" style="margin-top:0;color:var(--red);border-color:var(--red)" onclick="plDel()">Xoá bảng giá này</button></div>
+<div class="g2"><div><label>Mã</label><input id="pma" placeholder="DK 55B24L" autocapitalize="characters" style="text-transform:uppercase"></div><div><label>Giá</label><input id="pgi" type="text" inputmode="numeric" placeholder="1600 = 1.600.000" oninput="$('pgh').textContent=P(this.value)?'= '+F(P(this.value)):''"><small id="pgh" class="ok"></small></div></div>
+<button class="btn" id="pladd" onclick="plAdd()">Thêm / cập nhật giá</button>
+<button class="btn s hide" id="plcan" onclick="plCan()">Huỷ sửa</button>
+<div class="g2"><button class="btn s" onclick="$('plbulk').classList.toggle('hide')">+ Dán nhiều mã</button><button class="btn s" onclick="plCopy()">📋 Sao chép bảng giá</button></div><small id="plcs"></small>
+<div id="plbulk" class="hide"><textarea id="plbt" rows="6" placeholder="[v3 – tự tách dòng] Mỗi dòng: Mã, Giá&#10;DK 55B24L, 1.600&#10;RK 60044 1917" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:16px;text-transform:uppercase"></textarea><button class="btn" onclick="plBulk()">Thêm tất cả</button><small id="plbs"></small></div>
+</div></div>
+<div class="card hide" id="plsrc"><input id="plq" placeholder="Tìm mã…" oninput="plQ=this.value;plItems()" style="text-transform:uppercase"><div id="plsc"></div><div id="plit"></div></div>
 </div>
 <div id="kvm" class="mo hide" style="z-index:10" onclick="if(event.target===this)kvmClose()"><div class="mb" style="max-height:85vh;overflow:auto"><b>Quản lý khu vực</b><div id="kvml" style="margin:8px 0"></div><div style="display:flex;gap:6px"><input id="kvmn" placeholder="Tên khu vực mới (VD: Bình Thạnh)" style="flex:1"><button class="btn" style="margin-top:0;width:auto;padding:0 16px" onclick="kvmAdd()">Thêm</button></div><button class="btn s" onclick="kvmClose()">Đóng</button></div></div>
 <div id="km" class="mo hide" style="z-index:10" onclick="if(event.target===this)kmClose()"><div class="mb" style="max-height:85vh;overflow:auto"><b>Quản lý kênh</b><div id="kml" style="margin:8px 0"></div><div style="display:flex;gap:6px"><input id="kmn" placeholder="Tên kênh mới (VD: Khách lẻ)" style="flex:1"><button class="btn" style="margin-top:0;width:auto;padding:0 16px" onclick="kmAdd()">Thêm</button></div><button class="btn s" onclick="kmClose()">Đóng</button></div></div>
@@ -535,11 +540,11 @@ function buildXlsx(){
  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
 
 /* ===== Tab Giá ===== */
-let plK='gara',plCur=null,plEd=null,plSrch=[],plQ='';
+let plK='gara',plCur=null,plEd=null,plSrch=[],plQ='',plOpen=false;
 function uCur(){const d=$('dv').value.trim().toLowerCase();return S.units.find(x=>x.dv.toLowerCase()==d)}
 function plSet(){const u=uCur(),k=$('kenh').value,s=+$('plsel').value,a=[];if(s)a.push(s);((u&&u.pls)||[]).forEach(x=>{if(!a.includes(x))a.push(x)});return a.map(plBy).filter(p=>p&&p.kenh==k)}
 function plFind(ma){ma=String(ma||'').trim().toUpperCase();if(!ma)return null;for(const p of plSet())if(p.items[ma])return{p,g:p.items[ma]};return null}
-function plLinkSel(u){const s=+$('plsel').value;if(!s)return;u.pls=u.pls||[];if(!u.pls.includes(s))u.pls.push(s)}
+function plLinkSel(u){const s=+$('plsel').value;if(!s)return;u.pls=[s]}
 function plPrice(ma){const f=plFind(ma);return f?f.g:0}
 function plOpts(){const k=$('kenh').value,e=$('plsel'),cur=e.value,u=uCur(),mine=((u&&u.pls)||[]).map(plBy).filter(p=>p&&p.kenh==k),rest=S.pl.filter(p=>p.kenh==k&&!mine.includes(p)),o=p=>`<option value="${p.id}">${eA(p.name)}</option>`;
  e.innerHTML='<option value="">— Không dùng bảng giá —</option>'+(mine.length?'<optgroup label="Bảng giá của đơn vị này">'+mine.map(o).join('')+'</optgroup>'+(rest.length?'<optgroup label="Bảng giá khác">'+rest.map(o).join('')+'</optgroup>':''):rest.map(o).join(''));e.value=cur;if(e.value!=cur)e.value='';maList();plFill()}
@@ -548,21 +553,15 @@ function plFill(fromMa){const ma=$('ma').value.trim().toUpperCase(),f=plFind(ma)
  if(f){if(!edit||fromMa)$('gia').value=f.g;h.textContent='Giá theo '+f.p.name;h.className='ok';calc()}
  else{h.textContent=ls.length&&ma.length>2?'Mã chưa có trong '+(ls.length>1?'các bảng giá của đơn vị':ls[0].name)+' — nhập giá tay':'';h.className='mu'}}
 function plSeg(b){plK=b.dataset.k;document.querySelectorAll('#plseg button').forEach(x=>x.classList.toggle('on',x==b));plCur=null;plRender()}
-function plHead(){const L=S.pl.filter(p=>p.kenh==plK);$('plc').innerHTML=L.length?L.map(p=>`<option value="${p.id}">${eA(p.name)} (${Object.keys(p.items).length} mã)</option>`).join(''):'<option value="">Chưa có bảng giá</option>';$('plc').value=plCur||''}
-function plSel(){plCur=+$('plc').value||null;plRender()}
-function plRender(){plEd=null;const L=S.pl.filter(p=>p.kenh==plK);if(!L.some(p=>p.id==plCur))plCur=L.length?L[0].id:null;plHead();const p=plBy(plCur);
- $('plbody').innerHTML=p?`<div class="card"><b>${eA(p.name)}</b> <small style="color:var(--mu)">· ${KN[p.kenh]}</small>
-<div class="g2"><div><label>Mã</label><input id="pma" placeholder="DK 55B24L" autocapitalize="characters" style="text-transform:uppercase"></div><div><label>Giá</label><input id="pgi" type="text" inputmode="numeric" placeholder="1600 = 1.600.000" oninput="$('pgh').textContent=P(this.value)?'= '+F(P(this.value)):''"><small id="pgh" class="ok"></small></div></div>
-<button class="btn" id="pladd" onclick="plAdd()">Thêm / cập nhật giá</button>
-<button class="btn s hide" id="plcan" onclick="plCan()">Huỷ sửa</button>
-<button class="btn s" onclick="$('plbulk').classList.toggle('hide')">+ Dán nhiều mã</button>
-<button class="btn s" onclick="plCopy()">📋 Sao chép bảng giá</button><small id="plcs"></small>
-<div id="plbulk" class="hide"><textarea id="plbt" rows="6" placeholder="[v3 – tự tách dòng] Mỗi dòng: Mã, Giá&#10;DK 55B24L, 1.600&#10;RK 60044 1917" style="width:100%;margin-top:8px;padding:10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font-size:16px;text-transform:uppercase"></textarea><button class="btn" onclick="plBulk()">Thêm tất cả</button><small id="plbs"></small></div></div>
-<div class="card"><input id="plq" placeholder="Tìm mã…" value="${eA(plQ)}" oninput="plQ=this.value;plItems()" style="text-transform:uppercase"><div id="plsc"></div><div id="plit"></div></div>`:'<div class="card"><small>Bấm "+ Bảng giá mới" để tạo (VD: Giá gara 1, Giá đại lý 2…)</small></div>';
- plItems();plUnits()}
+function plHead(){const L=S.pl.filter(p=>p.kenh==plK);$('plc').innerHTML=(L.length?L.map(p=>`<option value="${p.id}">${eA(p.name)} (${Object.keys(p.items).length} mã)</option>`).join(''):'<option value="">Chưa có bảng giá</option>')+'<option value="new">＋ Tạo bảng giá mới…</option>';$('plc').value=plCur||''}
+function plSel(){const v=$('plc').value;if(v==='new'){plNew();$('plc').value=plCur||'';return}plCur=+v||null;plRender()}
+function plTog(){plOpen=!plOpen;plShow()}
+function plShow(){const p=plBy(plCur),o=plOpen&&!!p;$('pld').classList.toggle('hide',!o);const b=$('plmore');b.classList.toggle('hide',!p);b.textContent=o?'▴':'▾';b.setAttribute('aria-expanded',o)}
+function plRender(){plEd=null;const L=S.pl.filter(p=>p.kenh==plK);if(!L.some(p=>p.id==plCur))plCur=L.length?L[0].id:null;plHead();
+ ['pma','pgi','plbt'].forEach(i=>$(i).value='');['pgh','plbs','plcs'].forEach(i=>$(i).textContent='');$('plbulk').classList.add('hide');$('plq').value=plQ;plBtn();plShow();plItems()}
 const plq=m=>encodeURIComponent(m).replace(/'/g,'%27');
 function plSrchTog(id){const k=plSrch.indexOf(id);if(k<0)plSrch.push(id);else plSrch.splice(k,1);plItems()}
-function plItems(){const p=plBy(plCur),e=$('plit');if(!p||!e)return;
+function plItems(){const p=plBy(plCur),e=$('plit'),sr=$('plsrc');if(sr)sr.classList.toggle('hide',!p||!Object.keys(p.items).length);if(!p||!e)return;
  const oth=S.pl.filter(x=>x.kenh==plK&&x.id!=plCur);plSrch=plSrch.filter(id=>oth.some(x=>x.id==id));
  const sc=$('plsc');if(sc)sc.innerHTML=oth.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px"><small style="color:var(--mu)">Tìm thêm trong:</small>'+oth.map(x=>{const on=plSrch.includes(x.id);return `<button onclick="plSrchTog(${x.id})" style="border:1px solid ${on?'var(--c2)':'var(--bd)'};background:${on?'var(--c2)':'transparent'};color:${on?'#fff':'var(--tx)'};border-radius:16px;padding:6px 12px;font-size:13px">${on?'✓ ':'+ '}${eA(x.name)}</button>`}).join('')+'</div>':'';
  const q=($('plq').value||'').trim().toUpperCase(),Ls=[p].concat(plSrch.map(plBy).filter(Boolean)),multi=Ls.length>1,A=[];
@@ -579,16 +578,11 @@ function plBulk(){const p=plBy(plCur);if(!p)return;const bad=[],add=new Map();nl
  if(dup.length){const ex=chg.slice(0,8).map(k=>k+': '+F(p.items[k])+' → '+F(add.get(k))).join('\n');if(!confirm('Có '+dup.length+' mã trùng với bảng giá hiện tại:\n• '+chg.length+' mã đổi giá'+(same?'\n• '+same+' mã giữ nguyên giá':'')+(ex?'\n\n'+ex+(chg.length>8?'\n… và '+(chg.length-8)+' mã nữa':''):'')+'\n\nCòn '+(ks.length-dup.length)+' mã mới sẽ được thêm.\nBạn có chắc muốn ghi đè giá không?')){$('plbs').className='no';$('plbs').textContent='Đã huỷ — chưa thay đổi gì';return}}
  ks.forEach(k=>p.items[k]=add.get(k));const n=ks.length;
  persist();$('plbs').className=bad.length?'no':'ok';$('plbs').textContent='Đã thêm '+(n-dup.length)+' mã mới, ghi đè '+dup.length+' mã trùng'+(bad.length?' · Dòng lỗi: '+bad.join(', '):'');if(!bad.length)$('plbt').value='';plHead();plItems();plFill()}
-function plEdit(s,pid){if(pid&&pid!=plCur){plCur=pid;plRender()}const m=decodeURIComponent(s),p=plBy(plCur);if(!p)return;plEd=m;plBtn();$('pma').value=m;$('pgi').value=p.items[m];$('pgi').dispatchEvent(new Event('input'));$('pgi').focus();$('pma').scrollIntoView({block:'center'})}
+function plEdit(s,pid){if(pid&&pid!=plCur){plCur=pid;plRender()}const m=decodeURIComponent(s),p=plBy(plCur);if(!p)return;plOpen=true;plShow();plEd=m;plBtn();$('pma').value=m;$('pgi').value=p.items[m];$('pgi').dispatchEvent(new Event('input'));$('pgi').focus();$('pma').scrollIntoView({block:'center'})}
 function plRm(s,pid){const m=decodeURIComponent(s),p=plBy(pid||plCur);if(!p||!confirm('Xoá mã '+m+' khỏi '+p.name+'?'))return;delete p.items[m];if(plEd===m&&p.id==plCur)plCan();persist();plHead();plItems();plFill()}
-function plNew(){const n=(prompt('Tên bảng giá (VD: Giá gara 1)')||'').trim();if(!n)return;const p={id:Date.now(),name:n,kenh:plK,items:{}};S.pl.push(p);plCur=p.id;persist();plOpts();plRender()}
+function plNew(){const n=(prompt('Tên bảng giá (VD: Giá gara 1)')||'').trim();if(!n)return;const p={id:Date.now(),name:n,kenh:plK,items:{}};S.pl.push(p);plCur=p.id;plOpen=true;persist();plOpts();plRender()}
 function plRen(){const p=plBy(plCur);if(!p)return;const n=(prompt('Đổi tên bảng giá',p.name)||'').trim();if(!n)return;p.name=n;persist();plOpts();plRender()}
 function plDel(){const p=plBy(plCur);if(!p||!confirm('Xoá "'+p.name+'" ('+Object.keys(p.items).length+' mã)? Các đơn vị đang dùng sẽ bỏ liên kết. Dòng đã nhập trước đó giữ nguyên giá.'))return;S.pl=S.pl.filter(x=>x.id!=p.id);S.units.forEach(u=>{u.pls=(u.pls||[]).filter(x=>x!=p.id)});plCur=null;persist();plOpts();plRender()}
-function plUnits(){const L=S.pl.filter(p=>p.kenh==plK),U=S.units.map((u,i)=>({u,i})).filter(x=>x.u.kenh==plK).sort((a,b)=>(a.u.kv+a.u.dv)<(b.u.kv+b.u.dv)?-1:1);
- const chip=(u,i,p)=>{const on=(u.pls||[]).includes(p.id);return `<button onclick="plLink(${i},${p.id})" style="border:1px solid ${on?'var(--c2)':'var(--bd)'};background:${on?'var(--c2)':'transparent'};color:${on?'#fff':'var(--tx)'};border-radius:16px;padding:6px 12px;font-size:13px">${on?'✓ ':''}${eA(p.name)}</button>`};
- $('plun').innerHTML=U.map(({u,i})=>`<div style="padding:8px 0;border-bottom:1px solid var(--bd)"><b>${eA(u.dv)}</b> <small style="color:var(--mu)">· ${eA(u.kv)}</small><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${L.length?L.map(p=>chip(u,i,p)).join(''):'<small style="color:var(--mu)">Chưa có bảng giá</small>'}</div></div>`).join('')||'<small>Chưa có đơn vị nào ở kênh này (đơn vị tạo khi nhập ở tab Thống kê)</small>'}
-function plLink(i,id){const u=S.units[i];if(!u)return;u.pls=u.pls||[];const k=u.pls.indexOf(id);if(k<0)u.pls.push(id);else u.pls.splice(k,1);persist();plUnits();plPick_sync()}
-function plPick_sync(){const u=uCur();if(u&&u.kenh==$('kenh').value){plOpts();if(!(+$('plsel').value))$('plsel').value=(u.pls&&u.pls[0])||'';maList();plFill()}}
 function xp(){
  if(!S.rows.length){alert('Chưa có dữ liệu để xuất');return}
  const blob=buildXlsx(),fn=(()=>{const n=new Date(),sl='\u2215';return 'Thống kê doanh số ('+n.getDate()+sl+(n.getMonth()+1)+sl+String(n.getFullYear()).slice(2)+').xlsx'})(),file=new File([blob],fn,{type:blob.type});

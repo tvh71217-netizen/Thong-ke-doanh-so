@@ -33,6 +33,7 @@ input,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:8p
 th{background:var(--hd);color:#fff;padding:6px;border:1px solid var(--bd)}
 td{padding:6px;border:1px solid var(--bd);text-align:center}
 .t td{color:var(--red);font-weight:700}
+.mt td{color:var(--red);background:rgba(42,111,209,.12);font-weight:700;border-top:2px solid var(--c2)}
 .sum{display:flex;justify-content:space-between;padding:6px 0}
 .hide{display:none!important}.mo{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}.mo.hide{display:none!important}.mb{background:var(--card);border-radius:14px;padding:16px;width:100%;max-width:400px}.ch{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.ch button{padding:8px 12px;border:1px solid var(--bd);border-radius:20px;background:var(--bg);color:var(--tx);font-size:14px}.ch button.on{background:var(--pri);border-color:var(--pri);color:#fff;font-weight:600}
 #bt{flex:1 1 auto;min-height:110px;resize:none}#bs{flex:0 0 auto}.bsg{display:none;gap:6px;overflow-x:auto;flex:0 0 auto;padding:4px 0;-webkit-overflow-scrolling:touch}.bsg.on{display:flex}.bsg button{flex:0 0 auto;padding:8px 12px;border:1px solid var(--bd);border-radius:18px;background:var(--bg);color:var(--tx);font-size:14px;white-space:nowrap}.bsg button small{color:var(--mu);margin-left:6px}.bsg button:active{background:var(--pri);color:#fff}
@@ -396,11 +397,14 @@ function sum(){
    {const Lm=L.filter(r=>(r.ngay||'').slice(0,7)==MK()&&!r.nc);T+=Lm.reduce((x,r)=>x+cnT(r),0);Q+=Lm.reduce((x,r)=>x+(isDu(r)?0:r.sl),0)}C+=c;U+=u;
    h+=`<div class="dv" data-u="${eA(K+'|'+k+'|'+d)}" style="background:${colOf(k)}">${d}</div><div style="text-align:right"><button onclick="gOpen(${GN.push(d)-1})" style="border:0;background:none;color:var(--c2);font-size:13px;padding:4px 2px">Σ Gộp đơn${S.groups.some(g=>g.dv==d)?' ('+S.groups.filter(g=>g.dv==d).length+')':''}</button></div><div class="tw"><table><tr><th>Ngày giao</th><th>Tên Hàng Hoá</th><th>Giá</th><th>SL</th><th>Thành Tiền</th><th>Ghi chú</th><th>CK</th></tr>`+
    (()=>{const G=grp(d,L);
-   return G.map(g=>{const gm=g.m&&g.length>1,ap=gm&&g.every(r=>r.tt),bg=gm?' style="background:rgba(0,0,0,.035)"':'';
+   const one=g=>{const gm=g.m&&g.length>1,ap=gm&&g.every(r=>r.tt),bg=gm?' style="background:rgba(0,0,0,.035)"':'';
    const rowH=g.map(r=>`<tr${bg}><td>${mD(r.ngay)}</td><td>${r.ma}</td><td>${F(r.gia)}</td><td>${r.sl}</td><td${isDu(r)?' class="ok"':''}>${F(cnT(r))}</td><td>${sn(r,ap)}</td><td>${r.ck?r.ck+'%<br>'+F(ckt(r)):''}</td></tr>`).join('');
    if(!gm)return rowH;
    const nt=gnt(g,ap);
-   return rowH+`<tr class="t"><td colspan="3">Tổng</td><td>${g.reduce((a,r)=>a+(isDu(r)?0:r.sl),0)}</td><td>${F(g.reduce((a,r)=>a+cnT(r),0))}</td><td style="color:var(--tx);cursor:pointer" onclick="gEditNote(${g.gi})">${eA(nt)||'<span style="color:var(--mu);font-size:12px">✎ Ghi chú</span>'}</td><td></td></tr>`}).join('')})()+
+   return rowH+`<tr class="t"><td colspan="3">Tổng</td><td>${g.reduce((a,r)=>a+(isDu(r)?0:r.sl),0)}</td><td>${F(g.reduce((a,r)=>a+cnT(r),0))}</td><td style="color:var(--tx);cursor:pointer" onclick="gEditNote(${g.gi})">${eA(nt)||'<span style="color:var(--mu);font-size:12px">✎ Ghi chú</span>'}</td><td></td></tr>`};
+   const yy=new Set(L.map(r=>(r.ngay||'').slice(0,4))).size>1;let out='',cm=null,qs=0,ts=0;
+   const flush=()=>{if(cm===null)return;out+=`<tr class="mt"><td colspan="3">Tổng kết T${+cm.slice(5)}${yy?'/'+cm.slice(2,4):''}</td><td>${qs}</td><td>${F(ts)}</td><td></td><td></td></tr>`;qs=0;ts=0};
+   G.forEach(g=>{const m=g.reduce((x,r)=>(r.ngay||'')>x?(r.ngay||''):x,'').slice(0,7);if(cm!==null&&m!==cm)flush();cm=m;g.forEach(r=>{if(!r.nc){qs+=isDu(r)?0:r.sl;ts+=cnT(r)}});out+=one(g)});flush();return out})()+
    `</table></div>`});
   h+='</div></div>'});
  $('sumv').innerHTML=(h||'<div class="card"><small>Chưa có dữ liệu cho kênh này</small></div>')+
@@ -484,8 +488,11 @@ function buildXlsx(){
     const u0=r;let ut=0;mg(sh,r,2,r,NC,d,st({b:1,f:bg}));r++;
     ['Ngày giao','Tên Hàng Hoá','Giá','SL','Thành Tiền','Ghi chú'].concat(debt?[]:['CK %','Tiền CK']).forEach((h,i)=>{put(sh,r,i+2,h,st({b:1,f:'8DC63F'}));bump(i+2,i?h.length:4)});rw(sh,r).h=18;r++;
     const G=grp(d,L);
-    G.forEach(g=>{const f0=r;let q=0,t=0,c=0;const allP=g.m&&g.length>1&&g.every(x=>x.tt),blk=[];
-     g.forEach(x=>{const du=isDu(x),tt=du?-tien(x):tien(x),ck=ckt(x);q+=du?0:x.sl;t+=tt;c+=ck;if(!x.tt)sU+=tt;ut+=tt;if(!debt&&(x.ngay||'').slice(0,7)==cm){mR.push(r);mC+=ck;if(!x.nc){fR.push(r);mT+=tt;if(!du){qR.push(r);mQ+=x.sl}}if(!x.tt){uR.push(r);mU+=tt}}
+    const yy=new Set(L.map(x=>(x.ngay||'').slice(0,4))).size>1;let cmo=null,mrF=[],mrQ=[],mrt=0,mrq=0;
+    const fx=(c,a,v)=>{if(!a.length)return 0;const p=[];for(let i=0;i<a.length;){let j=i;while(j+1<a.length&&a[j+1]==a[j]+1)j++;p.push(j>i?`${c}${a[i]}:${c}${a[j]}`:`${c}${a[i]}`);i=j+1}const ch=[];for(let i=0;i<p.length;i+=100)ch.push('SUM('+p.slice(i,i+100).join(',')+')');return{f:ch.join('+'),v}};
+    const mrow=()=>{if(cmo===null||debt)return;const rc=st({b:1,c:'FF0000',f:'DDEBF7'}),rs=st({b:1,c:'FF0000',f:'DDEBF7',n:3,h:'right'});put(sh,r,2,null,rc);mg(sh,r,3,r,4,'Tổng kết T'+(+cmo.slice(5))+(yy?'/'+cmo.slice(2,4):''),rc);put(sh,r,5,fx('E',mrQ,mrq),rc);put(sh,r,6,fx('F',mrF,mrt),rs);put(sh,r,7,null,rc);put(sh,r,8,null,rc);put(sh,r,9,null,rc);bump(3,12);bump(5,String(mrq).length);bump(6,F(mrt).length);r++;mrF=[];mrQ=[];mrt=0;mrq=0};
+    G.forEach(g=>{{const mm=g.reduce((x,y)=>(y.ngay||'')>x?(y.ngay||''):x,'').slice(0,7);if(cmo!==null&&mm!==cmo)mrow();cmo=mm}const f0=r;let q=0,t=0,c=0;const allP=g.m&&g.length>1&&g.every(x=>x.tt),blk=[];
+     g.forEach(x=>{const du=isDu(x),tt=du?-tien(x):tien(x),ck=ckt(x);q+=du?0:x.sl;t+=tt;c+=ck;if(!x.tt)sU+=tt;ut+=tt;if(!debt&&!x.nc){mrF.push(r);mrt+=tt;if(!du){mrQ.push(r);mrq+=x.sl}}if(!debt&&(x.ngay||'').slice(0,7)==cm){mR.push(r);mC+=ck;if(!x.nc){fR.push(r);mT+=tt;if(!du){qR.push(r);mQ+=x.sl}}if(!x.tt){uR.push(r);mU+=tt}}
       const mgd=g.m&&g.length>1&&allP,parts=[];
       if(!x.tt){parts.push(du?['Dư','1E7A3C',0]:['Chưa tt','FF0000',0]);if(x.note&&!mgd)parts.push([x.note,du?'000000':'FF0000',0])}
       else{const p0=(x.pay||'').trim(),dm=p0.match(/\s*(\d{1,2}\/\d{1,2}\/\d{2,4})$/),mt=(dm?p0.slice(0,dm.index):p0).trim();if(mt)parts.push([mt,'000000',0]);if(x.note&&!mgd)parts.push([x.note,'000000',0]);if(x.payNote&&!mgd)parts.push([x.payNote,'000000',0]);if(dm)parts.push([dm[1],'000000',0]);if(!parts.length)parts.push(['Đã tt','000000',0])}
@@ -502,7 +509,7 @@ function buildXlsx(){
       if(!debt){put(sh,r,8,null,rc);put(sh,r,9,null,rc)}
       if(allP){const bl=[...new Set(blk)].join('\n')+(gn?'\n'+gn:'');mg(sh,f0,7,r,7,bl,st());nm.push([f0,r-f0+1,bl.split('\n')]);bl.split('\n').forEach(t=>bump(7,t.length))}
       r++}
-     sE+=q;sF+=t;sI+=c});
+     sE+=q;sF+=t;sI+=c});mrow();
     if(debt&&L.length>1&&!(G.length==1&&G[0].m&&G[0].length>1)){const ucs=st({b:1,c:'FF0000',f:'FFF2CC'}),uns=st({b:1,c:'FF0000',f:'FFF2CC',n:3,h:'right'});put(sh,r,2,null,ucs);mg(sh,r,3,r,4,'Tổng công nợ',ucs);put(sh,r,5,null,ucs);put(sh,r,6,{f:`SUMIF(C${u0}:C${r-1},"<>Tổng",F${u0}:F${r-1})`,v:ut},uns);put(sh,r,7,null,ucs);bump(6,F(ut).length);r++}
    });
    mg(sh,a0,1,r-1,1,k,st({b:1,f:bg}))});
@@ -564,7 +571,7 @@ function plSrchTog(id){const k=plSrch.indexOf(id);if(k<0)plSrch.push(id);else pl
 function plItems(){const p=plBy(plCur),e=$('plit'),sr=$('plsrc');if(sr)sr.classList.toggle('hide',!p||!Object.keys(p.items).length);if(!p||!e)return;
  const oth=S.pl.filter(x=>x.kenh==plK&&x.id!=plCur);plSrch=plSrch.filter(id=>oth.some(x=>x.id==id));
  const sc=$('plsc');if(sc)sc.innerHTML=oth.length?'<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 2px"><small style="color:var(--mu)">Tìm thêm trong:</small>'+oth.map(x=>{const on=plSrch.includes(x.id);return `<button onclick="plSrchTog(${x.id})" style="border:1px solid ${on?'var(--c2)':'var(--bd)'};background:${on?'var(--c2)':'transparent'};color:${on?'#fff':'var(--tx)'};border-radius:16px;padding:6px 12px;font-size:13px">${on?'✓ ':'+ '}${eA(x.name)}</button>`}).join('')+'</div>':'';
- const q=($('plq').value||'').trim().toUpperCase(),Ls=[p].concat(plSrch.map(plBy).filter(Boolean)),multi=Ls.length>1,A=[];
+ const q=($('plq').value||'').trim().toUpperCase(),Ls=[p].concat(plSrch.map(plBy).filter(Boolean)),multi=Ls.length>1,A=[];if(!q){e.innerHTML='';return}
  Ls.forEach(l=>Object.keys(l.items).forEach(m=>{if(!q||m.includes(q))A.push({l,m})}));A.sort((a,b)=>a.m<b.m?-1:a.m>b.m?1:a.l.id-b.l.id);
  e.innerHTML=A.map(({l,m})=>`<div class="row"><div><b>${eA(m)}</b>${multi?`<br><small style="color:var(--mu)">${eA(l.name)}</small>`:''}</div><div style="text-align:right;white-space:nowrap">${F(l.items[m])}<br><button onclick="plEdit('${plq(m)}',${l.id})">Sửa</button><button onclick="plRm('${plq(m)}',${l.id})">Xoá</button></div></div>`).join('')||'<small>'+(Ls.some(l=>Object.keys(l.items).length)?'Không có mã khớp':'Chưa có mã nào')+'</small>'}
 function plAdd(){const p=plBy(plCur);if(!p)return;const ma=$('pma').value.trim().toUpperCase(),g=P($('pgi').value);if(!ma||!g){$('pgh').textContent='Nhập mã và giá';$('pgh').className='no';return}

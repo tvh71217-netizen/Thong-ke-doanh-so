@@ -74,6 +74,11 @@ input[type="date"]{width:100%}
 input[type="date"]::-webkit-date-and-time-value,input[type="month"]::-webkit-date-and-time-value{text-align:left;min-width:0}
 #ckm{min-width:140px}
 .row>div:first-child{flex:1 1 auto}
+.am{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.am button.ab,.ar .ab{border:1px solid var(--bd);background:var(--bg);color:var(--c2);border-radius:16px;padding:6px 12px;font-size:13px;margin:0;white-space:nowrap}
+td .am{gap:4px;margin-top:4px}td .am button.ab{padding:3px 8px;font-size:12px}
+.ar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.ar .ab{flex:1;text-align:left}.ar .ax{border:0;background:none;color:var(--red);font-size:13px;padding:6px}
+.btn.rec{background:var(--red);animation:rc 1.2s infinite}@keyframes rc{50%{opacity:.7}}
 </style></head><body>
 <h1 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Thống Kê Doanh Số<small id="dsz" style="display:block;font-size:11px;font-weight:400;color:var(--mu);margin-top:2px"></small></span><button onclick="xp()" style="border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600">Xuất Excel</button></h1>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">Thống kê</button><button id="t2" onclick="tab(2)">Tổng kết</button><button id="t3" onclick="tab(3)">Công nợ</button><button id="t4" onclick="tab(4)">Giá</button></div>
@@ -90,6 +95,8 @@ input[type="date"]::-webkit-date-and-time-value,input[type="month"]::-webkit-dat
 <div class="g2"><div><label>Thanh toán</label><select id="tt" onchange="noteMode();bSync('t')"><option value="0">Chưa thanh toán</option><option value="1">Đã thanh toán</option></select></div>
 <div><label>Mức ck</label><select id="ck" onchange="ckPick()"><option value="0">Không ck</option><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option value="x">Khác (nhập tay)…</option></select></div></div>
 <label id="nl" style="color:var(--red);font-weight:700">Chưa tt</label><input id="note" placeholder="Ghi chú bổ sung (VD: Nợ bình cũ)" style="color:var(--red)" oninput="this.style.borderColor='';bSync('n')"><small id="bh" class="ok"></small>
+<label>Ghi âm (không bắt buộc)</label><div id="amf"></div>
+<input type="file" id="amfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.caf" hidden>
 <div class="tot"><span>Thành tiền</span><span id="tt_v">0</span></div>
 <div class="tot" style="padding-top:0"><span>Tiền ck</span><span id="ck_v">0</span></div>
 <button class="btn" id="save" onclick="save()">Thêm</button>
@@ -147,7 +154,7 @@ S.rows.forEach(r=>{if(r.ma)r.ma=r.ma.toUpperCase()});S.units=S.units||[];S.pl=S.
 function plBy(id){return S.pl.find(x=>x.id==id)}
 function maList(){const c={};S.rows.forEach(r=>{if(r.ma)c[r.ma]=(c[r.ma]||0)+1});const e=document.getElementById('mal');if(!e)return;const m={};plSet().slice().reverse().forEach(p=>Object.keys(p.items).forEach(k=>m[k]=p.items[k]));const ks=Object.keys(m).sort();e.innerHTML=ks.map(k=>`<option value="${eA(k)}" label="${F(m[k])}">`).join('')+Object.keys(c).filter(k=>!m[k]).sort((a,b)=>c[b]-c[a]||(a<b?-1:1)).map(k=>`<option value="${eA(k)}">`).join('')}
 function dszShow(j){const e=document.getElementById('dsz');if(!e)return;try{if(j==null)j=JSON.stringify(S);const b=new Blob([j]).size,kb=b/1024,t=kb>=1024?(kb/1024).toFixed(2)+' MB':kb.toFixed(1)+' KB';e.textContent='Dữ liệu: '+t+' · '+(S.rows||[]).length+' dòng · ~'+(b/5242880*100).toFixed(1)+'% bộ nhớ'}catch(x){}}
-function persist(){let j='';try{j=JSON.stringify(S);localStorage.setItem('tkds',j)}catch(e){}dszShow(j);maList()}
+function persist(){let j='';try{j=JSON.stringify(S);localStorage.setItem('tkds',j)}catch(e){}dszShow(j);maList();amGC()}
 const D=s=>{if(!s)return'';const[a,b,c]=s.split('-');return+c+'/'+ +b+'/'+a.slice(2)};
 const KN={};
 function kenhSync(){if(!Array.isArray(S.kenhs)||!S.kenhs.length)S.kenhs=[{k:'gara',n:'Gara'},{k:'daily',n:'Đại lý'},{k:'lop',n:'Lốp xe'},{k:'le',n:'Khách lẻ'}];[...S.rows,...S.units,...S.pl].forEach(r=>{if(r.kenh&&!S.kenhs.some(x=>x.k==r.kenh))S.kenhs.push({k:r.kenh,n:r.kenh})});Object.keys(KN).forEach(k=>delete KN[k]);S.kenhs.forEach(x=>KN[x.k]=x.n)}
@@ -361,9 +368,9 @@ function ckSet(v){v=+v||0;const e=$('ck');if(![...e.options].some(o=>o.value!='x
 function ckPick(){const e=$('ck');if(e.value=='x'){const v=parseFloat(String(prompt('Nhập mức ck (%), VD: 1.5')||'').replace(',','.'));if(v>=0&&v<=100)ckSet(v);else e.value='0'}calc();bSync('c')}
 function bSync(w){if(!bb)return;if($('dv').value.trim().toLowerCase()!==bbDv.toLowerCase()){bDetach();return}if(w=='d'){if(!$('ngay').value)return;S.rows.forEach(r=>{if(bb.includes(r.id))r.ngay=$('ngay').value});persist();render();calc();return}if(needPay())return;S.rows.forEach(r=>{if(bb.includes(r.id)){r.note=noteVal();if(w=='c')r.ck=+$('ck').value;r.tt=+$('tt').value;if(!r.tt){r.pay='';r.payNote=''}}});S.groups.forEach(g=>{if(g.payNote&&g.ids.some(i=>{const r=S.rows.find(x=>x.id==i);return r&&!r.tt}))delete g.payNote});persist();render();calc()}
 function bDetach(){bb=null;bbDv='';$('bdone').classList.add('hide');$('bh').textContent=''}
-function reset(){edit=null;$('ngay').value='';bb=null;$('bdone').classList.add('hide');$('bh').textContent='';['dv','ma','gia'].forEach(i=>$(i).value='');PV={};$('note').dataset.m='';$('note').value='';$('sl').value=1;$('ck').value=0;$('tt').value=0;noteMode();$('save').textContent='Thêm';$('cancel').classList.add('hide');$('plsel').value='';plOpts();$('ph').textContent='';dvInfo();calc()}
-function save(){
- const r={id:edit||Date.now(),kenh:$('kenh').value,kv:$('kv').value,dv:$('dv').value.trim(),ngay:$('ngay').value,ma:$('ma').value.trim().toUpperCase(),gia:P($('gia').value),sl:+$('sl').value||1,tt:+$('tt').value,ck:+$('ck').value,note:noteVal()};
+function reset(){amAbort();CA={am:[]};edit=null;$('ngay').value='';bb=null;$('bdone').classList.add('hide');$('bh').textContent='';['dv','ma','gia'].forEach(i=>$(i).value='');PV={};$('note').dataset.m='';$('note').value='';$('sl').value=1;$('ck').value=0;$('tt').value=0;noteMode();$('save').textContent='Thêm';$('cancel').classList.add('hide');$('plsel').value='';plOpts();$('ph').textContent='';dvInfo();calc()}
+function save(){if(REC){atoast('Hãy bấm Dừng ghi âm trước khi lưu');return}
+ const r={id:edit||Date.now(),kenh:$('kenh').value,kv:$('kv').value,dv:$('dv').value.trim(),ngay:$('ngay').value,ma:$('ma').value.trim().toUpperCase(),gia:P($('gia').value),sl:+$('sl').value||1,tt:+$('tt').value,ck:+$('ck').value,note:noteVal(),am:(CA.am||[]).slice()};
  if(needPay())return;
  if(!r.dv||!r.ma||!r.gia||!r.ngay){$('gh').textContent=!r.ngay?'Chọn ngày giao':'Nhập tên đơn vị, mã hàng và giá';$('gh').className='no';return}$('gh').className='ok';
  const u=S.units.find(x=>x.dv.toLowerCase()==r.dv.toLowerCase());if(!u){nuOpen(undefined,save);return}r.kenh=u.kenh;r.kv=u.kv;r.dv=u.dv;plLinkSel(u);
@@ -371,12 +378,12 @@ function save(){
  persist();reset();render();dvList()}
 function ed(id){bDetach();const r=S.rows.find(x=>x.id==id);edit=id;
  $('kenh').value=r.kenh;$('kv').value=r.kv;$('dv').value=r.dv;$('ngay').value=r.ngay;$('ma').value=r.ma;$('gia').value=r.gia;$('sl').value=r.sl;$('tt').value=r.tt;PV={};PV[r.tt?'1':'0']=r.note||'';$('note').dataset.m='';noteMode();ckSet(r.ck);
- $('save').textContent='Lưu';$('cancel').classList.remove('hide');dvInfo();calc();scrollTo(0,0)}
+ $('save').textContent='Lưu';$('cancel').classList.remove('hide');dvInfo();calc();amAbort();CA={am:(r.am||[]).slice()};amForm();scrollTo(0,0)}
 let dq=null;function del(id){const r=S.rows.find(x=>x.id==id);if(!r)return;dq=id;$('dmi').textContent=`${r.dv} · ${D(r.ngay)} · ${r.ma} · ${F(r.gia)} × ${r.sl} = ${F(tien(r))}`;$('dm').classList.remove('hide')}
 function delNo(){dq=null;$('dm').classList.add('hide')}
 function delYes(){if(dq!=null){S.rows=S.rows.filter(x=>x.id!=dq);persist();render()}delNo()}
 const tien=r=>r.gia*r.sl,isDu=r=>/^\s*d[ưu](?![a-z0-9à-ỹ])/i.test(r.ma||''),cnT=r=>isDu(r)?-tien(r):tien(r),ckt=r=>Math.round(tien(r)*r.ck/100);let SM='';const NOWM=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')},MK=()=>SM||NOWM(),ckMonth=v=>{SM=v&&v!=NOWM()?v:'';render();if(typeof sum=='function')sum()},ckm=r=>(r.ngay||'').slice(0,7)==MK()?ckt(r):0;
-function hRow(r){return `<div class="row"><div><b>${r.dv}</b> <small>· ${KN[r.kenh]} · ${r.kv}</small><br>${r.ma} · ${F(r.gia)} × ${r.sl} = <b>${F(tien(r))}</b><br><small class="${r.tt?'ok':'no'}">${r.tt?'✓ '+(r.pay||'Đã tt')+(r.payNote?' · '+eA(r.payNote):''):'Chưa tt'}</small>${r.ck?`<small> · ck ${r.ck}% = ${F(ckt(r))}</small>`:''}${r.note?`<small> · ${r.note}</small>`:''}</div><div><button onclick="hEd(${r.id})">Sửa</button><button onclick="del(${r.id})">Xoá</button></div></div>`}
+function hRow(r){return `<div class="row"><div><b>${r.dv}</b> <small>· ${KN[r.kenh]} · ${r.kv}</small><br>${r.ma} · ${F(r.gia)} × ${r.sl} = <b>${F(tien(r))}</b><br><small class="${r.tt?'ok':'no'}">${r.tt?'✓ '+(r.pay||'Đã tt')+(r.payNote?' · '+eA(r.payNote):''):'Chưa tt'}</small>${r.ck?`<small> · ck ${r.ck}% = ${F(ckt(r))}</small>`:''}${r.note?`<small> · ${r.note}</small>`:''}${amH(r)}</div><div><button onclick="hEd(${r.id})">Sửa</button><button onclick="del(${r.id})">Xoá</button></div></div>`}
 function hEd(id){hClose();ed(id)}
 function hOpen(){const m=S.rows.map(r=>r.ngay).sort().pop()||new Date().toISOString().slice(0,10);$('hd').value=$('hd').value||m;hShow();$('hm').classList.remove('hide')}
 function hClose(){$('hm').classList.add('hide')}
@@ -398,7 +405,7 @@ function sum(){
    h+=`<div class="dv" data-u="${eA(K+'|'+k+'|'+d)}" style="background:${colOf(k)}">${d}</div><div style="text-align:right"><button onclick="gOpen(${GN.push(d)-1})" style="border:0;background:none;color:var(--c2);font-size:13px;padding:4px 2px">Σ Gộp đơn${S.groups.some(g=>g.dv==d)?' ('+S.groups.filter(g=>g.dv==d).length+')':''}</button></div><div class="tw"><table><tr><th>Ngày giao</th><th>Tên Hàng Hoá</th><th>Giá</th><th>SL</th><th>Thành Tiền</th><th>Ghi chú</th><th>CK</th></tr>`+
    (()=>{const G=grp(d,L);
    const one=g=>{const gm=g.m&&g.length>1,ap=gm&&g.every(r=>r.tt),bg=gm?' style="background:rgba(0,0,0,.035)"':'';
-   const rowH=g.map(r=>`<tr${bg}><td>${mD(r.ngay)}</td><td>${r.ma}</td><td>${F(r.gia)}</td><td>${r.sl}</td><td${isDu(r)?' class="ok"':''}>${F(cnT(r))}</td><td>${sn(r,ap)}</td><td>${r.ck?r.ck+'%<br>'+F(ckt(r)):''}</td></tr>`).join('');
+   const rowH=g.map(r=>`<tr${bg}><td>${mD(r.ngay)}</td><td>${r.ma}</td><td>${F(r.gia)}</td><td>${r.sl}</td><td${isDu(r)?' class="ok"':''}>${F(cnT(r))}</td><td>${sn(r,ap)}${amH(r,1)}</td><td>${r.ck?r.ck+'%<br>'+F(ckt(r)):''}</td></tr>`).join('');
    if(!gm)return rowH;
    const nt=gnt(g,ap);
    return rowH+`<tr class="t"><td colspan="3">Tổng</td><td>${g.reduce((a,r)=>a+(isDu(r)?0:r.sl),0)}</td><td>${F(g.reduce((a,r)=>a+cnT(r),0))}</td><td style="color:var(--tx);cursor:pointer" onclick="gEditNote(${g.gi})">${eA(nt)||'<span style="color:var(--mu);font-size:12px">✎ Ghi chú</span>'}</td><td></td></tr>`};
@@ -614,7 +621,64 @@ function nuSave(){const n=String($('nun').value||'').trim().replace(/\s+/g,' '),
  if(!$('p2').classList.contains('hide'))sum();if(!$('p3').classList.contains('hide'))cn();
  if(cb)cb()}
 function dvInfo(){const u=uCur(),e=$('dvi');if(!e)return;if(u){e.textContent=(KN[u.kenh]||u.kenh)+' · '+u.kv;e.style.color='var(--c2)'}else if($('dv').value.trim()){e.textContent='Đơn vị chưa có — thêm trong Quản lý';e.style.color='var(--mu)'}else e.textContent=''}
-kvOpts();kenhRender();plOpts();dvList();dvInfo();calc();render();dszShow();
+
+/* ---- ghi âm (IndexedDB; mỗi dòng có r.am=[{id,dur}]) ---- */
+let CA={am:[]},REC=null,AU=null,_adb=null,AMERR='',PEND=new Set();
+const pd2=n=>String(n).padStart(2,'0'),fmtT=t=>{t=Math.round(t||0);return Math.floor(t/60)+':'+pd2(t%60)};
+function atoast(m,ms){let e=$('atoast');if(!e){e=document.createElement('div');e.id='atoast';e.style.cssText='position:fixed;left:50%;bottom:90px;transform:translateX(-50%);max-width:86%;background:#1b1f1c;color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;z-index:99;display:none;text-align:center';document.body.appendChild(e)}e.textContent=m;e.style.display='block';clearTimeout(e.h);e.h=setTimeout(()=>e.style.display='none',ms||2200)}
+function amDB(){return _adb||(_adb=new Promise((ok,no)=>{try{const q=indexedDB.open('tkds_am',1);q.onupgradeneeded=()=>q.result.createObjectStore('a');q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)}catch(e){no(e)}}))}
+function amTx(m,fn){return amDB().then(db=>new Promise((ok,no)=>{const t=db.transaction('a',m),r=fn(t.objectStore('a'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)}))}
+const amPut=(id,v)=>amTx('readwrite',s=>s.put(v,id)),amGet=id=>amTx('readonly',s=>s.get(id)),amDel=id=>amTx('readwrite',s=>s.delete(id)),amKeys=()=>amTx('readonly',s=>s.getAllKeys());
+function amGC(){amKeys().then(ks=>{const u=new Set();S.rows.forEach(r=>(r.am||[]).forEach(a=>u.add(a.id)));(CA.am||[]).forEach(a=>u.add(a.id));if(REC)u.add(REC.id);PEND.forEach(x=>u.add(x));(ks||[]).forEach(k=>{if(!u.has(k))amDel(k)})}).catch(()=>{})}
+const amBtn=(a,i,c)=>`<button class="ab" onclick="amPlay('${eA(a.id)}',this)">▶ ${c?fmtT(a.dur):'Ghi âm '+(i+1)+' · '+fmtT(a.dur)}</button>`;
+function amH(r,c){const L=r.am||[];return L.length?`<div class="am">${L.map((a,i)=>amBtn(a,i,c)).join('')}</div>`:''}
+function amForm(){const e=$('amf');if(!e)return;const L=CA.am||[];
+ e.innerHTML=L.map((a,i)=>`<div class="ar">${amBtn(a,i)}<button class="ax" onclick="amRm(${i})">Xoá</button></div>`).join('')+
+  (REC?`<button class="btn rec" onclick="amStop()">⏹ Dừng ghi âm · <span id="amt">0:00</span></button>`:`<button class="btn s" onclick="amStart()">🎙 Ghi âm mới</button>`)+
+  (AMERR?`<small class="no" style="display:block;margin-top:6px">${eA(AMERR)}</small>`:'')+(REC?'':`<button class="btn s" onclick="amPick()">📁 Chọn file ghi âm có sẵn</button>`)}
+function amFail(m){AMERR=m;amForm();atoast(m,7000)}
+function amMsg(e){const n=e&&e.name;return n=='NotAllowedError'||n=='SecurityError'?'Micro bị chặn. Vào Cài đặt iPhone → mục trình duyệt đang mở → bật Micro, rồi tải lại trang.':n=='NotFoundError'?'Không tìm thấy micro.':n=='NotReadableError'?'Micro đang được app khác dùng.':'Lỗi micro: '+(n||e)}
+function amPick(){$('amfile').value='';$('amfile').click()}
+function amWav(st,R){const AC=window.AudioContext||window.webkitAudioContext;if(!AC){const e=new Error('x');e.name='NoAudioContext';throw e}
+ const ac=new AC(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),bufs=[],k=Math.max(1,Math.floor(ac.sampleRate/16000));let n=0;
+ if(ac.resume)ac.resume();
+ pr.onaudioprocess=e=>{const d=e.inputBuffer.getChannelData(0),o=new Float32Array(Math.floor(d.length/k));for(let i=0;i<o.length;i++){let a=0;for(let j=0;j<k;j++)a+=d[i*k+j];o[i]=a/k}bufs.push(o);n+=o.length};
+ src.connect(pr);pr.connect(ac.destination);const rate=Math.round(ac.sampleRate/k);
+ return{state:'recording',mimeType:'audio/wav',start(){},stop(){if(this.state=='inactive')return;this.state='inactive';try{pr.disconnect();src.disconnect();ac.close()}catch(e){}
+  const buf=new ArrayBuffer(44+n*2),v=new DataView(buf),w=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+  let off=44;bufs.forEach(b=>{for(let i=0;i<b.length;i++){const x=Math.max(-1,Math.min(1,b[i]));v.setInt16(off,x<0?x*32768:x*32767,true);off+=2}});
+  R.ch=[new Blob([buf],{type:'audio/wav'})];if(this.onstop)this.onstop()}}}
+async function amStart(){if(REC)return;
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){amFail('Trình duyệt này không cho truy cập micro'+(window.isSecureContext?'':' (trang không ở chế độ https)')+'. Hãy dùng nút Chọn file ghi âm.');return}
+ try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
+  const R={st,ch:[],t0:Date.now(),id:'a'+Date.now()+Math.random().toString(36).slice(2,6),keep:true};let mr;
+  if(window.MediaRecorder){const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+   mr=mt?new MediaRecorder(st,{mimeType:mt}):new MediaRecorder(st);mr.ondataavailable=e=>{if(e.data&&e.data.size)R.ch.push(e.data)}}
+  else{R.wav=true;mr=amWav(st,R)}
+  R.mr=mr;mr.onstop=()=>amDone(R);AMERR='';REC=R;mr.start();amStopPlay();amForm();
+  R.iv=setInterval(()=>{const s=(Date.now()-R.t0)/1000,t=$('amt');if(t)t.textContent=Math.floor(s/60)+':'+pd2(Math.floor(s%60));if(s>=(R.wav?300:600))amStop()},500)
+ }catch(e){REC=null;amFail(amMsg(e))}}
+function amStop(){if(REC&&REC.mr.state!='inactive')REC.mr.stop()}
+function amAbort(){if(REC){REC.keep=false;try{REC.mr.stop()}catch(e){amDone(REC)}}}
+function amDone(R){clearInterval(R.iv);try{R.st.getTracks().forEach(t=>t.stop())}catch(e){}if(REC===R)REC=null;
+ if(!R.keep){amForm();return}
+ const b=new Blob(R.ch,{type:R.mr.mimeType||'audio/mp4'});if(!b.size){amForm();atoast('Không ghi được âm thanh');return}
+ amSave(b,(Date.now()-R.t0)/1000)}
+function amSave(b,dur){const id='a'+Date.now()+Math.random().toString(36).slice(2,6),C=CA;PEND.add(id);(C.am=C.am||[]).push({id,dur:Math.round(dur||0)});amForm();
+ b.arrayBuffer().then(buf=>amPut(id,{buf,type:b.type})).then(()=>{PEND.delete(id);atoast('Đã ghi âm')}).catch(()=>{PEND.delete(id);C.am=(C.am||[]).filter(a=>a.id!=id);amForm();atoast('Không lưu được ghi âm (bộ nhớ trình duyệt)')})}
+$('amfile').onchange=function(){const f=this.files[0];if(!f)return;const u=URL.createObjectURL(f),a=new Audio(),go=d=>{URL.revokeObjectURL(u);amSave(f,isFinite(d)?d:0)};
+ a.onloadedmetadata=()=>go(a.duration);a.onerror=()=>go(0);a.src=u};
+function amRm(i){const a=(CA.am||[])[i];if(!a)return;if(AU&&AU.id==a.id)amStopPlay();CA.am.splice(i,1);amForm();amGC()}
+function amStopPlay(){if(AU){try{AU.a.pause()}catch(e){}URL.revokeObjectURL(AU.url);if(AU.b&&AU.b.isConnected)AU.b.textContent=AU.l;AU=null}}
+async function amPlay(id,b){if(AU&&AU.id==id){amStopPlay();return}amStopPlay();
+ try{const v=await amGet(id);if(!v){atoast('Không tìm thấy file ghi âm');return}
+  const url=URL.createObjectURL(new Blob([v.buf],{type:v.type||'audio/mp4'})),a=new Audio(url);
+  AU={a,id,b,url,l:b.textContent};b.textContent='⏸ Đang phát…';
+  a.onended=amStopPlay;a.onerror=()=>{amStopPlay();atoast('Không phát được ghi âm')};await a.play()
+ }catch(e){amStopPlay();atoast('Không phát được ghi âm')}}
+
+kvOpts();kenhRender();plOpts();dvList();dvInfo();calc();render();dszShow();amForm();
 
 
 </script></body></html>

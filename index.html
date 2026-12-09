@@ -80,7 +80,7 @@ td .am{gap:4px;margin-top:4px}td .am button.ab{padding:3px 8px;font-size:12px}
 .ar{display:flex;gap:8px;align-items:center;margin-bottom:6px}.ar .ab{flex:1;text-align:left}.ar .ax{border:0;background:none;color:var(--red);font-size:13px;padding:6px}
 .btn.rec{background:var(--red);animation:rc 1.2s infinite}@keyframes rc{50%{opacity:.7}}
 </style></head><body>
-<h1 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Thống Kê Doanh Số<small id="dsz" style="display:block;font-size:11px;font-weight:400;color:var(--mu);margin-top:2px"></small></span><button onclick="xp()" style="border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600">Xuất Excel</button></h1>
+<h1 style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>Thống Kê Doanh Số<small id="dsz" style="display:block;font-size:11px;font-weight:400;color:var(--mu);margin-top:2px"></small><small style="display:block;font-size:12px;margin-top:3px"><a href="#" onclick="bkExport();return false" style="color:var(--c2);font-weight:600">Xuất file</a> · <a href="#" onclick="bkImport();return false" style="color:var(--c2);font-weight:600">Nhập file</a></small></span><button onclick="xp()" style="border:1px solid var(--pri);background:var(--card);color:var(--pri);border-radius:10px;padding:8px 12px;font-size:14px;font-weight:600">Xuất Excel</button></h1>
 <div class="tabs"><button id="t1" class="on" onclick="tab(1)">Thống kê</button><button id="t2" onclick="tab(2)">Tổng kết</button><button id="t3" onclick="tab(3)">Công nợ</button><button id="t4" onclick="tab(4)">Giá</button></div>
 
 <div id="p1">
@@ -96,7 +96,7 @@ td .am{gap:4px;margin-top:4px}td .am button.ab{padding:3px 8px;font-size:12px}
 <div><label>Mức ck</label><select id="ck" onchange="ckPick()"><option value="0">Không ck</option><option>0.5</option><option>1</option><option>2</option><option>3</option><option>5</option><option value="x">Khác (nhập tay)…</option></select></div></div>
 <label id="nl" style="color:var(--red);font-weight:700">Chưa tt</label><input id="note" placeholder="Ghi chú bổ sung (VD: Nợ bình cũ)" style="color:var(--red)" oninput="this.style.borderColor='';bSync('n')"><small id="bh" class="ok"></small>
 <label>Ghi âm (không bắt buộc)</label><div id="amf"></div>
-<input type="file" id="amfile" accept="audio/*,.m4a,.mp3,.wav,.aac,.caf" hidden>
+<input type="file" id="bkfile" accept=".json,application/json" hidden>
 <div class="tot"><span>Thành tiền</span><span id="tt_v">0</span></div>
 <div class="tot" style="padding-top:0"><span>Tiền ck</span><span id="ck_v">0</span></div>
 <button class="btn" id="save" onclick="save()">Thêm</button>
@@ -135,6 +135,7 @@ td .am{gap:4px;margin-top:4px}td .am button.ab{padding:3px 8px;font-size:12px}
 <div id="pm" class="mo hide" onclick="if(event.target===this)pClose()"><div class="mb"><div id="pv1" style="display:flex;flex-direction:column;min-height:0;flex:1 1 auto"><b>Xuất công nợ</b><div style="color:var(--mu);font-size:13px;margin:4px 0 8px">Tích chọn đơn vị muốn xuất</div><div id="pl" style="max-height:45vh;overflow:auto"></div><div id="ps" style="font-weight:600;padding:8px 0"></div><div class="g2"><button class="btn s" style="margin-top:0" onclick="pAll(0)">Bỏ chọn hết</button><button class="btn s" style="margin-top:0" onclick="pAll(1)">Chọn hết</button></div><div class="g2"><button class="btn s" onclick="pClose()">Đóng</button><button class="btn" style="margin-top:6px" onclick="pPrev()">Xem trước</button></div></div><div id="pv2" class="hide" style="display:flex;flex-direction:column;min-height:0;flex:1 1 auto"><b>Xem trước</b><div style="flex:1 1 auto;min-height:0;max-height:62vh;overflow:auto;margin:8px 0;border:1px solid var(--bd);border-radius:8px;background:#fff"><img id="pimg" alt="" style="display:block;width:100%"></div><div class="g2"><button class="btn s" onclick="pBack()">Quay lại</button><button class="btn" style="margin-top:6px" onclick="pSave()">Xuất PNG</button></div></div></div></div>
 <div id="um" class="mo hide" onclick="if(event.target===this)uClose()"><div class="mb"><b>Đơn vị đã lưu</b><div style="color:var(--mu);font-size:13px;margin:4px 0">Đổi tên: chạm Sửa. Xoá: chạm Xoá 2 lần — nếu đơn vị còn dữ liệu thì các dòng đó cũng bị xoá.</div><button class="btn" style="margin-top:8px" onclick="nuOpen()">+ Thêm đơn vị mới</button><div id="ul" style="max-height:55vh;overflow:auto;margin-top:8px"></div><button class="btn s" onclick="uClose()">Đóng</button></div></div>
 <div id="nu" class="mo hide" onclick="if(event.target===this)nuClose()"><div class="mb"><b id="nut">Thêm đơn vị mới</b><label>Tên đơn vị</label><input id="nun" placeholder="VD: Gara Thông Cao"><div style="display:flex;justify-content:space-between;align-items:baseline"><label>Kênh</label><button onclick="kmOpen()" style="border:0;background:none;color:var(--c2);font-size:13px;padding:4px 2px">Quản lý</button></div><select id="nuK"></select><div style="display:flex;justify-content:space-between;align-items:baseline"><label>Khu vực</label><button onclick="kvmOpen()" style="border:0;background:none;color:var(--c2);font-size:13px;padding:4px 2px">Quản lý</button></div><select id="nuV"></select><small id="nue" class="no"></small><div class="g2"><button class="btn s" onclick="nuClose()">Huỷ</button><button class="btn" style="margin-top:6px" onclick="nuSave()">Lưu</button></div></div></div>
+<div id="amc" class="mo hide" style="z-index:10" onclick="if(event.target===this)amcNo()"><div class="mb"><b id="amct"></b><div id="amci" style="color:var(--mu);font-size:13px;margin:6px 0 12px"></div><div class="g2"><button class="btn s" style="margin-top:0" onclick="amcNo()">No</button><button class="btn" id="amcy" style="margin-top:0" onclick="amcYes()">Yes</button></div></div></div>
 <div id="p3" class="hide"><div class="qs"><input id="q3" type="search" placeholder="🔍 Tìm tên đơn vị…" autocomplete="off" oninput="qIn(3)" onkeydown="qKey(event,3)"><div id="qr3" class="qr hide"></div></div><div id="cnv"></div></div>
 <div style="padding:8px 12px 24px"><button class="btn s" style="color:var(--red);border-color:var(--red)" onclick="aOpen()">Xoá tất cả dữ liệu</button></div>
 <div id="hm" class="mo hide" onclick="if(event.target===this)hClose()"><div class="mb" style="max-height:85vh;overflow:auto"><b>Lịch sử theo ngày</b><input id="hd" type="date" onchange="hShow()" style="margin:8px 0"><div id="hl"></div><button class="btn s" onclick="hClose()">Đóng</button></div></div>
@@ -630,15 +631,23 @@ function amDB(){return _adb||(_adb=new Promise((ok,no)=>{try{const q=indexedDB.o
 function amTx(m,fn){return amDB().then(db=>new Promise((ok,no)=>{const t=db.transaction('a',m),r=fn(t.objectStore('a'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>no(t.error)}))}
 const amPut=(id,v)=>amTx('readwrite',s=>s.put(v,id)),amGet=id=>amTx('readonly',s=>s.get(id)),amDel=id=>amTx('readwrite',s=>s.delete(id)),amKeys=()=>amTx('readonly',s=>s.getAllKeys());
 function amGC(){amKeys().then(ks=>{const u=new Set();S.rows.forEach(r=>(r.am||[]).forEach(a=>u.add(a.id)));(CA.am||[]).forEach(a=>u.add(a.id));if(REC)u.add(REC.id);PEND.forEach(x=>u.add(x));(ks||[]).forEach(k=>{if(!u.has(k))amDel(k)})}).catch(()=>{})}
-const amBtn=(a,i,c)=>`<button class="ab" onclick="amPlay('${eA(a.id)}',this)">▶ ${c?fmtT(a.dur):'Ghi âm '+(i+1)+' · '+fmtT(a.dur)}</button>`;
+const amTs=a=>+a.ts||parseInt(String(a.id).slice(1,14))||0;
+const amTm=a=>{const t=amTs(a);if(!t)return'';const d=new Date(t);return pd2(d.getHours())+':'+pd2(d.getMinutes())+' '+pd2(d.getDate())+'/'+pd2(d.getMonth()+1)+'/'+d.getFullYear()};
+const amBtn=(a,i,c)=>`<button class="ab" onclick="amPlay('${eA(a.id)}',this)">▶ ${c?'':'Ghi âm '+(i+1)+' · '}${amTm(a)} · ${fmtT(a.dur)}</button>`;
 function amH(r,c){const L=r.am||[];return L.length?`<div class="am">${L.map((a,i)=>amBtn(a,i,c)).join('')}</div>`:''}
 function amForm(){const e=$('amf');if(!e)return;const L=CA.am||[];
- e.innerHTML=L.map((a,i)=>`<div class="ar">${amBtn(a,i)}<button class="ax" onclick="amRm(${i})">Xoá</button></div>`).join('')+
-  (REC?`<button class="btn rec" onclick="amStop()">⏹ Dừng ghi âm · <span id="amt">0:00</span></button>`:`<button class="btn s" onclick="amStart()">🎙 Ghi âm mới</button>`)+
-  (AMERR?`<small class="no" style="display:block;margin-top:6px">${eA(AMERR)}</small>`:'')+(REC?'':`<button class="btn s" onclick="amPick()">📁 Chọn file ghi âm có sẵn</button>`)}
+ e.innerHTML=L.map((a,i)=>`<div class="ar">${amBtn(a,i)}<button class="ax" onclick="amAskRm(${i})">Xoá</button></div>`).join('')+
+  (REC?`<button class="btn rec" onclick="amAskStop()">⏹ Dừng ghi âm · <span id="amt">0:00</span></button>`:`<button class="btn s" onclick="amAskStart()">🎙 Ghi âm mới</button>`)+
+  (AMERR?`<small class="no" style="display:block;margin-top:6px">${eA(AMERR)}</small>`:'')}
+let AMC=null;
+function amAsk(t,i,fn,red){AMC=fn;$('amct').textContent=t;$('amci').textContent=i||'';$('amcy').style.background=red?'var(--red)':'';$('amc').classList.remove('hide')}
+function amcNo(){AMC=null;$('amc').classList.add('hide')}
+function amcYes(){const f=AMC;amcNo();if(f)f()}
+function amAskStart(){if(REC)return;amAsk('Bắt đầu ghi âm?','Micro sẽ được bật để ghi âm.',amStart)}
+function amAskStop(){if(!REC)return;amAsk('Dừng và lưu ghi âm?','Đoạn ghi âm sẽ được giữ lại cho dòng này.',amStop)}
+function amAskRm(i){const a=(CA.am||[])[i];if(!a)return;amAsk('Xoá ghi âm này?',amTm(a)+' · '+fmtT(a.dur),()=>amRm(i),1)}
 function amFail(m){AMERR=m;amForm();atoast(m,7000)}
 function amMsg(e){const n=e&&e.name;return n=='NotAllowedError'||n=='SecurityError'?'Micro bị chặn. Vào Cài đặt iPhone → mục trình duyệt đang mở → bật Micro, rồi tải lại trang.':n=='NotFoundError'?'Không tìm thấy micro.':n=='NotReadableError'?'Micro đang được app khác dùng.':'Lỗi micro: '+(n||e)}
-function amPick(){$('amfile').value='';$('amfile').click()}
 function amWav(st,R){const AC=window.AudioContext||window.webkitAudioContext;if(!AC){const e=new Error('x');e.name='NoAudioContext';throw e}
  const ac=new AC(),src=ac.createMediaStreamSource(st),pr=ac.createScriptProcessor(4096,1,1),bufs=[],k=Math.max(1,Math.floor(ac.sampleRate/16000));let n=0;
  if(ac.resume)ac.resume();
@@ -650,7 +659,7 @@ function amWav(st,R){const AC=window.AudioContext||window.webkitAudioContext;if(
   let off=44;bufs.forEach(b=>{for(let i=0;i<b.length;i++){const x=Math.max(-1,Math.min(1,b[i]));v.setInt16(off,x<0?x*32768:x*32767,true);off+=2}});
   R.ch=[new Blob([buf],{type:'audio/wav'})];if(this.onstop)this.onstop()}}}
 async function amStart(){if(REC)return;
- if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){amFail('Trình duyệt này không cho truy cập micro'+(window.isSecureContext?'':' (trang không ở chế độ https)')+'. Hãy dùng nút Chọn file ghi âm.');return}
+ if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){amFail('Trình duyệt này không cho truy cập micro'+(window.isSecureContext?'':' (trang không ở chế độ https)')+'. Hãy mở bằng Safari hoặc Cốc Cốc qua link https.');return}
  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});
   const R={st,ch:[],t0:Date.now(),id:'a'+Date.now()+Math.random().toString(36).slice(2,6),keep:true};let mr;
   if(window.MediaRecorder){const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
@@ -665,10 +674,8 @@ function amDone(R){clearInterval(R.iv);try{R.st.getTracks().forEach(t=>t.stop())
  if(!R.keep){amForm();return}
  const b=new Blob(R.ch,{type:R.mr.mimeType||'audio/mp4'});if(!b.size){amForm();atoast('Không ghi được âm thanh');return}
  amSave(b,(Date.now()-R.t0)/1000)}
-function amSave(b,dur){const id='a'+Date.now()+Math.random().toString(36).slice(2,6),C=CA;PEND.add(id);(C.am=C.am||[]).push({id,dur:Math.round(dur||0)});amForm();
+function amSave(b,dur){const id='a'+Date.now()+Math.random().toString(36).slice(2,6),C=CA;PEND.add(id);(C.am=C.am||[]).push({id,dur:Math.round(dur||0),ts:Date.now()});amForm();
  b.arrayBuffer().then(buf=>amPut(id,{buf,type:b.type})).then(()=>{PEND.delete(id);atoast('Đã ghi âm')}).catch(()=>{PEND.delete(id);C.am=(C.am||[]).filter(a=>a.id!=id);amForm();atoast('Không lưu được ghi âm (bộ nhớ trình duyệt)')})}
-$('amfile').onchange=function(){const f=this.files[0];if(!f)return;const u=URL.createObjectURL(f),a=new Audio(),go=d=>{URL.revokeObjectURL(u);amSave(f,isFinite(d)?d:0)};
- a.onloadedmetadata=()=>go(a.duration);a.onerror=()=>go(0);a.src=u};
 function amRm(i){const a=(CA.am||[])[i];if(!a)return;if(AU&&AU.id==a.id)amStopPlay();CA.am.splice(i,1);amForm();amGC()}
 function amStopPlay(){if(AU){try{AU.a.pause()}catch(e){}URL.revokeObjectURL(AU.url);if(AU.b&&AU.b.isConnected)AU.b.textContent=AU.l;AU=null}}
 async function amPlay(id,b){if(AU&&AU.id==id){amStopPlay();return}amStopPlay();
@@ -677,6 +684,34 @@ async function amPlay(id,b){if(AU&&AU.id==id){amStopPlay();return}amStopPlay();
   AU={a,id,b,url,l:b.textContent};b.textContent='⏸ Đang phát…';
   a.onended=amStopPlay;a.onerror=()=>{amStopPlay();atoast('Không phát được ghi âm')};await a.play()
  }catch(e){amStopPlay();atoast('Không phát được ghi âm')}}
+
+/* ---- xuất / nhập file dữ liệu (gồm cả ghi âm) ---- */
+const bkB64=buf=>{let t='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)t+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(t)};
+const bkUn=t=>{const x=atob(t),u=new Uint8Array(x.length);for(let i=0;i<x.length;i++)u[i]=x.charCodeAt(i);return u.buffer};
+async function bkExport(){try{atoast('Đang tạo file…');
+ const au={},ids=new Set();S.rows.forEach(r=>(r.am||[]).forEach(a=>ids.add(a.id)));
+ for(const id of ids){try{const v=await amGet(id);if(v)au[id]={type:v.type,b64:bkB64(v.buf)}}catch(e){}}
+ const name='thong-ke-doanh-so-'+new Date().toISOString().slice(0,10)+'.json',txt=JSON.stringify({app:'tkds',v:1,t:Date.now(),s:S,au});
+ bkDialog(name,txt,S.rows.length)
+ }catch(e){atoast('Không xuất được: '+(e&&e.message||e),6000)}}
+function bkDialog(name,txt,n){let d=$('bkd');if(d)d.remove();d=document.createElement('div');d.id='bkd';
+ d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:98;display:flex;align-items:center;justify-content:center;padding:20px';
+ const mb=(new Blob([txt]).size/1048576).toFixed(2);
+ d.innerHTML=`<div style="background:var(--card,#fff);color:var(--tx,#111);border-radius:14px;padding:16px;width:100%;max-width:380px"><b>File sao lưu đã sẵn sàng</b><div style="color:var(--mu);font-size:13px;margin:6px 0 4px">${eA(name)} · ${mb} MB · ${n} dòng</div><div style="color:var(--mu);font-size:13px">Bấm Lưu / Chia sẻ rồi chọn <b>Lưu vào Tệp</b>.</div><button class="btn" id="bkgo">📤 Lưu / Chia sẻ</button><button class="btn s" id="bkcp">📋 Sao chép nội dung (dán vào ghi chú)</button><button class="btn s" id="bkx">Đóng</button></div>`;
+ document.body.appendChild(d);
+ const mk=()=>new Blob([txt],{type:'application/json;charset=utf-8'});
+ $('bkx').onclick=()=>d.remove();
+ $('bkcp').onclick=async()=>{try{await navigator.clipboard.writeText(txt);atoast('Đã sao chép')}catch(e){atoast('Không sao chép được (file quá lớn hoặc bị chặn)',4000)}};
+ $('bkgo').onclick=async()=>{const f=new File([mk()],name,{type:'application/json'});
+  try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});d.remove();return}}catch(e){if(e&&e.name=='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(mk());a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}}
+function bkImport(){$('bkfile').value='';$('bkfile').click()}
+$('bkfile').onchange=function(){const f=this.files[0];if(!f)return;
+ f.text().then(async t=>{const o=JSON.parse(t);if(o.app!='tkds'||!o.s||!Array.isArray(o.s.rows))throw new Error('File không đúng định dạng');
+  if(!confirm('Nhập file sẽ GHI ĐÈ toàn bộ dữ liệu hiện tại ('+S.rows.length+' dòng) bằng dữ liệu trong file ('+o.s.rows.length+' dòng). Tiếp tục?'))return;
+  for(const id in (o.au||{})){const a=o.au[id];await amPut(id,{buf:bkUn(a.b64),type:a.type})}
+  localStorage.setItem('tkds',JSON.stringify(o.s));atoast('Đã nhập, đang tải lại…',2000);setTimeout(()=>location.reload(),600)
+ }).catch(e=>atoast('Không nhập được: '+(e&&e.message||e),6000))};
 
 kvOpts();kenhRender();plOpts();dvList();dvInfo();calc();render();dszShow();amForm();
 

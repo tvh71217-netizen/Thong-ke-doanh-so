@@ -637,7 +637,7 @@ const amBtn=(a,i,c)=>`<button class="ab" onclick="amPlay('${eA(a.id)}',this)">�
 function amH(r,c){const L=r.am||[];return L.length?`<div class="am">${L.map((a,i)=>amBtn(a,i,c)).join('')}</div>`:''}
 function amForm(){const e=$('amf');if(!e)return;const L=CA.am||[];
  e.innerHTML=L.map((a,i)=>`<div class="ar">${amBtn(a,i)}<button class="ax" onclick="amAskRm(${i})">Xoá</button></div>`).join('')+
-  (REC?`<button class="btn rec" onclick="amAskStop()">⏹ Dừng ghi âm · <span id="amt">0:00</span></button>`:`<button class="btn s" onclick="amAskStart()">🎙 Ghi âm mới</button>`)+
+  (REC?`<button class="btn rec" onclick="amStop()">⏹ Dừng ghi âm · <span id="amt">0:00</span></button>`:`<button class="btn s" onclick="amStart()">🎙 Ghi âm mới</button>`)+
   (AMERR?`<small class="no" style="display:block;margin-top:6px">${eA(AMERR)}</small>`:'')}
 let AMC=null;
 function amAsk(t,i,fn,red){AMC=fn;$('amct').textContent=t;$('amci').textContent=i||'';$('amcy').style.background=red?'var(--red)':'';$('amc').classList.remove('hide')}

@@ -604,8 +604,8 @@ function plRen(){const p=plBy(plCur);if(!p)return;const n=(prompt('Đổi tên b
 function plDel(){const p=plBy(plCur);if(!p||!confirm('Xoá "'+p.name+'" ('+Object.keys(p.items).length+' mã)? Các đơn vị đang dùng sẽ bỏ liên kết. Dòng đã nhập trước đó giữ nguyên giá.'))return;S.pl=S.pl.filter(x=>x.id!=p.id);S.units.forEach(u=>{u.pls=(u.pls||[]).filter(x=>x!=p.id)});plCur=null;persist();plOpts();plRender()}
 function xp(){
  if(!S.rows.length){alert('Chưa có dữ liệu để xuất');return}
- const blob=buildXlsx(),fn=(()=>{const n=new Date(),sl='\u2215';return 'Thống kê doanh số ('+n.getDate()+sl+(n.getMonth()+1)+sl+String(n.getFullYear()).slice(2)+').xlsx'})(),file=new File([blob],fn,{type:blob.type});
- if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:fn}).catch(()=>{})}
+ const blob=buildXlsx(),fn='Thống kê doanh số.xlsx',file=new File([blob],fn,{type:blob.type});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file]}).catch(()=>{})}
  else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}}
 
 let nuI=-1,nuCb=null;
